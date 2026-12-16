@@ -1,0 +1,15 @@
+# Single ScyllaDB node for local tests and the quickstart.
+# Data center name: datacenter1. Use replication factor 1:
+#   -Zscylladb.local-dc=datacenter1 -Zscylladb.replication=datacenter1:1
+services:
+  scylladb:
+    image: scylladb/scylla:2026.4.2
+    container_name: scylladb-chronon
+    command: --smp 1 --memory 1G --overprovisioned 1 --developer-mode 1
+    ports:
+      - "9042:9042"
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'SELECT now() FROM system.local' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
