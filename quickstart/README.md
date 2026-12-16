@@ -30,6 +30,8 @@ The first build takes some minutes. Then `docker compose up` takes about 30 s an
 
 The `jar` stage of the `Dockerfile` builds the store jar from the source in this repository with sbt. You do not need Java or sbt on the host.
 
+Chronon 0.0.115 publishes its Spark jars for Spark 3.1. The store needs Java 17, and Spark 3.1 does not support Java 17. Thus the quickstart runs Chronon on Spark 3.5.3. The quickstart steps work on this setup. Other Chronon jobs were not tested on it.
+
 ## What `demo.sh` does
 
 1. Compiles `joins/quickstart/training_set.py` and its GroupBys to Thrift JSON in `production/`.

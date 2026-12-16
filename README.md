@@ -63,31 +63,22 @@ Give Chronon these two values:
 
 Chronon gives the store its settings as `-Zkey=value` arguments. For `run.py`, put them in `CHRONON_ONLINE_ARGS`. For the Chronon feature service, put them in `online.api.props` without `-Z`.
 
+The main keys:
+
 | Key | Default | Description |
 |---|---|---|
 | `scylladb.contact-points` | Required | Comma-separated `host` or `host:port`. The default port is 9042. |
-| `scylladb.local-dc` | Required | Local data center. On ScyllaDB Cloud, for example `AWS_US_EAST_1`. |
-| `scylladb.keyspace` | `chronon` | Keyspace for all tables. |
-| `scylladb.replication` | `<local-dc>:3` | Comma-separated `DC:RF` pairs for `CREATE KEYSPACE`. |
-| `scylladb.schema.auto-create` | `true` | Create the keyspace and the tables if they do not exist. |
+| `scylladb.local-dc` | Required | Local data center, for example `AWS_US_EAST_1` on ScyllaDB Cloud. |
+| `scylladb.replication` | `<local-dc>:3` | `DC:RF` pairs for `CREATE KEYSPACE`. |
 | `scylladb.username`, `scylladb.password` | None | Set both or neither. |
 | `scylladb.tls.enabled` | `false` | Use TLS. |
-| `scylladb.tls.truststore.path`, `scylladb.tls.truststore.password` | JVM default | Trust store for the server certificate. JKS, or PKCS12 if the file name ends with `.p12` or `.pfx`. |
-| `scylladb.tls.keystore.path`, `scylladb.tls.keystore.password` | None | Client certificate for mutual TLS. |
-| `scylladb.tls.hostname-validation` | `true` | Check the server host name. |
-| `scylladb.consistency.read`, `scylladb.consistency.write` | `LOCAL_QUORUM` | Consistency levels. |
-| `scylladb.request.timeout.millis` | Driver default | Request timeout. Set it lower than the Chronon fetch timeout. |
-| `scylladb.ttl.batch.seconds` | `432000` | TTL of the `batch` table (5 days). |
-| `scylladb.ttl.streaming.seconds` | `432000` | TTL of the `streaming` and `tiles` tables (5 days). |
-| `scylladb.batch.registry-cache-ms` | `30000` | Time that a JVM caches the current upload of a GroupBy. |
-| `scylladb.bulk.max-in-flight` | `256` | Requests in flight for each Spark task during a bulk upload. |
-| `scylladb.application.name` | `scylladb-chronon` | Application name that the driver sends to ScyllaDB. |
-| `scylladb.driver.config-file` | None | Path to a driver `application.conf` for other driver settings. |
-| `chronon.stream.decoder.class` | None | `StreamDecoder` class. Required for streaming jobs. |
+| `scylladb.tls.truststore.path` | JVM default | CA certificates: PEM (`.pem`, `.crt`), PKCS12 (`.p12`, `.pfx`) or JKS. |
+| `scylladb.request.timeout.millis` | `9000` | Request timeout. Keep it below the Chronon fetch timeout (10000 ms). |
+| `scylladb.schema.auto-create` | `true` | Create the keyspace and the tables if they do not exist. |
 
-The store creates the keyspace and the tables at the first connection. The TTLs are table properties. A change of a TTL key does not change a table that exists. Use `ALTER TABLE` to change it.
+All keys are in [docs/data-model.md](docs/data-model.md#configuration-through-userconf).
 
-Each new JVM runs the schema statements at its first connection. On the quickstart node this takes about 7 s. After the first start, set `scylladb.schema.auto-create=false` to skip them.
+The store creates the keyspace and the tables at the first connection. Each new JVM runs these statements again. On the quickstart node this takes about 7 s. After the first start, set `scylladb.schema.auto-create=false` to skip them.
 
 ### Local ScyllaDB
 
@@ -99,17 +90,9 @@ Each new JVM runs the schema statements at its first connection. On the quicksta
 
 ### ScyllaDB Cloud
 
-1. Get the node addresses, the data center name and the password from the **Connect** page of your cluster.
-2. Download the CA certificate from the **Cluster Details** page.
-3. Put the certificate in a trust store:
-
-   ```bash
-   keytool -importcert -noprompt -alias scylladb-cloud \
-     -file scylladb_cluster_ca.pem \
-     -keystore scylladb-cloud.p12 -storetype PKCS12 -storepass changeit
-   ```
-
-4. Use port 9142 for TLS:
+1. On the **Connect** page of your cluster, get the node addresses, the data center name and the password.
+2. On the **Cluster Details** page, select **Download CA public key**. This gives a PEM file, for example `scylladb_cluster_ca.pem`.
+3. Use port 9142 for TLS:
 
    ```bash
    -Zscylladb.contact-points=node-0.aws-us-east-1.<cluster-id>.clusters.scylla.cloud:9142,node-1.aws-us-east-1.<cluster-id>.clusters.scylla.cloud:9142
@@ -117,8 +100,7 @@ Each new JVM runs the schema statements at its first connection. On the quicksta
    -Zscylladb.username=scylla
    -Zscylladb.password=<password>
    -Zscylladb.tls.enabled=true
-   -Zscylladb.tls.truststore.path=/path/to/scylladb-cloud.p12
-   -Zscylladb.tls.truststore.password=changeit
+   -Zscylladb.tls.truststore.path=/path/to/scylladb_cluster_ca.pem
    ```
 
 Security notes:
