@@ -1,0 +1,9 @@
+# Build context is the repository root. Send only what the images need.
+*
+!build.sbt
+!project/build.properties
+!project/plugins.sbt
+!project/Dependencies.scala
+!src/main
+!quickstart/conf
+!quickstart/scripts
