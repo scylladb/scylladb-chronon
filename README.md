@@ -1,6 +1,6 @@
 # ScyllaDB online store for Chronon
 
-This is a ScyllaDB `KVStore` for [Chronon](https://github.com/airbnb/chronon) 0.0.115. Chronon writes features to ScyllaDB and serves them from ScyllaDB.
+This is a ScyllaDB `KVStore` for [Chronon](https://github.com/airbnb/chronon). Chronon writes features to ScyllaDB and serves them from ScyllaDB.
 
 Status: pre-release. It is not on Maven Central yet.
 
