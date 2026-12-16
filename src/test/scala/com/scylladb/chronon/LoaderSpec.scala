@@ -153,7 +153,7 @@ class LoaderSpec extends AnyFlatSpec with Matchers with ScyllaDBSuite with Befor
       .createOrReplaceTempView("team_join_daily_stats_upload")
     val args = Array("--table-name", "team_join_daily_stats_upload") ++
       baseConf.map { case (k, v) => s"-Z$k=$v" }
-    Spark2ScyllaDBLoader.main(args)
+    Spark2ScyllaDBLoader.run(args)
     spark.sparkContext.isStopped shouldBe false
     val values = await(store().multiGet(Seq(GetRequest(b(join), Constants.StatsBatchDataset, None)))).head.values.get
     values.map(v => s(v.bytes)) shouldBe Seq("stats-1", "stats-2")

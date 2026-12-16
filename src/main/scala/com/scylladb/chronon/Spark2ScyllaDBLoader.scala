@@ -248,6 +248,22 @@ object Spark2ScyllaDBLoader {
   /** `spark-submit --class com.scylladb.chronon.Spark2ScyllaDBLoader <assembly jar>
     *   --table-name <db.table> [--end-ds <ds>] [--dataset <NAME_BATCH>] [--allow-empty] -Zscylladb.contact-points=... -Zscylladb.local-dc=...` */
   def main(args: Array[String]): Unit = {
+    // The driver threads are not daemon threads. Close the sessions, or the JVM does not exit.
+    val ok =
+      try { run(args); true }
+      catch {
+        case e: Throwable =>
+          logger.error(s"Load failed: ${e.getClass.getName}: ${e.getMessage}", e)
+          false
+      } finally {
+        ScyllaDBSessionHolder.clear()
+        SparkSession.getActiveSession.foreach(_.stop())
+      }
+    if (!ok) sys.exit(1)
+  }
+
+  /** Parses the arguments of [[main]] and runs the load. Does not close the sessions. */
+  def run(args: Array[String]): LoadSummary = {
     var table: Option[String]   = None
     var endDs: Option[String]   = None
     var dataset: Option[String] = None

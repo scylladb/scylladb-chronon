@@ -117,21 +117,31 @@ object Schema {
   /** Creates or checks the schema. Runs DDL only when `autoCreate` is true. */
   def ensure(session: CqlSession, c: ScyllaDBConfig): Unit = {
     if (c.autoCreate) {
-      (createKeyspace(c) +: createTables(c)).foreach { ddl =>
-        session.execute(SimpleStatement.newInstance(ddl).setTimeout(Duration.ofSeconds(60)))
+      // A schema change is slow, even with IF NOT EXISTS. Run DDL only for missing objects.
+      val keyspaceExists = session
+        .execute(SimpleStatement.newInstance(
+          "SELECT keyspace_name FROM system_schema.keyspaces WHERE keyspace_name = ?", c.keyspace))
+        .one() != null
+      val existing = if (keyspaceExists) tableNames(session, c) else Set.empty[String]
+      val ddl = (if (keyspaceExists) Nil else Seq(createKeyspace(c))) ++
+        AllTables.zip(createTables(c)).collect { case (t, stmt) if !existing.contains(t) => stmt }
+      ddl.foreach { stmt =>
+        session.execute(SimpleStatement.newInstance(stmt).setTimeout(Duration.ofSeconds(60)))
       }
-      if (!session.checkSchemaAgreement())
+      if (ddl.nonEmpty && !session.checkSchemaAgreement())
         logger.warn(s"Schema agreement not reached after creating keyspace ${c.keyspace}")
     }
     checkTables(session, c)
     checkTtls(session, c)
   }
 
+  private def tableNames(session: CqlSession, c: ScyllaDBConfig): Set[String] =
+    rows(session.execute(SimpleStatement.newInstance(
+      "SELECT table_name FROM system_schema.tables WHERE keyspace_name = ?", c.keyspace)))
+      .map(_.getString("table_name")).toSet
+
   private def checkTables(session: CqlSession, c: ScyllaDBConfig): Unit = {
-    val rs = session.execute(
-      SimpleStatement.newInstance(
-        "SELECT table_name FROM system_schema.tables WHERE keyspace_name = ?", c.keyspace))
-    val existing = rows(rs).map(_.getString("table_name")).toSet
+    val existing = tableNames(session, c)
     val missing  = AllTables.filterNot(existing.contains)
     if (missing.nonEmpty)
       throw new IllegalStateException(

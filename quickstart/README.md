@@ -103,7 +103,6 @@ spark-sql -e "SELECT * FROM default.quickstart_training_set_v2 LIMIT 5"
 # Compute the upload table of a GroupBy, then load it into ScyllaDB.
 run.py --mode upload --conf production/group_bys/quickstart/purchases.v1 --ds 2023-12-01
 spark-submit \
-  --driver-java-options -Ddatastax-java-driver.advanced.netty.daemon=true \
   --jars $CHRONON_DRIVER_JAR \
   --class com.scylladb.chronon.Spark2ScyllaDBLoader $CHRONON_ONLINE_JAR \
   --table-name default.quickstart_purchases_v1_upload --end-ds 2023-12-01 \
@@ -119,7 +118,6 @@ run.py --mode fetch --type join --name quickstart/training_set.v2 -k '{"user_id"
 Notes:
 
 - Spark does not have the Chronon classes. Give the Chronon jar to the loader with `--jars`.
-- The `-D` option makes the driver threads daemon threads. Without it, `spark-submit` does not exit after the load.
 - `metadata-upload` and `fetch` do not use `spark-submit`. They need the Chronon jar that includes Spark: `--chronon-jar $CHRONON_EMBEDDED_JAR`.
 
 Fetch from the feature service on the host:

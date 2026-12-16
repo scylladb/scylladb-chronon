@@ -78,7 +78,7 @@ The main keys:
 
 All keys are in [docs/data-model.md](docs/data-model.md#configuration-through-userconf).
 
-The store creates the keyspace and the tables at the first connection. Each new JVM runs these statements again. On the quickstart node this takes about 7 s. After the first start, set `scylladb.schema.auto-create=false` to skip them.
+At start, the store creates the keyspace and the tables if they do not exist.
 
 ### Local ScyllaDB
 
@@ -114,7 +114,6 @@ Chronon has no mode that loads an `_upload` table into the online store. `run.py
 
 ```bash
 spark-submit \
-  --driver-java-options -Ddatastax-java-driver.advanced.netty.daemon=true \
   --jars spark_uber_2.12-0.0.115-assembly.jar \
   --class com.scylladb.chronon.Spark2ScyllaDBLoader \
   scylladb-chronon-assembly-0.1.0-SNAPSHOT.jar \
@@ -125,7 +124,6 @@ spark-submit \
 ```
 
 - `--jars` gives Spark the Chronon classes. Use the Chronon `spark_uber` jar from Maven Central.
-- The `-D` option makes the driver threads daemon threads. Without it, `spark-submit` does not exit after the load.
 - `--table-name` is the `_upload` table. The loader writes it to the dataset `<NAME>_BATCH`, for example `QUICKSTART_PURCHASES_V1_BATCH`. To use a different dataset, set `--dataset`.
 - `--end-ds` selects one partition. Without it, the loader reads all rows. The partition column is `ds` and the format is `yyyy-MM-dd`. To change them, set `spark.chronon.partition.column` and `spark.chronon.partition.format`.
 - If the loader reads zero rows, it fails. To load an empty upload, set `--allow-empty`.

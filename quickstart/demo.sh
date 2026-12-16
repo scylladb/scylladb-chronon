@@ -45,9 +45,7 @@ for gb in purchases returns; do
   echo "    Spark computes the newest feature values into the table default.quickstart_${gb}_v1_upload:"
   chronon "upload-$gb" "run.py --mode upload --conf production/group_bys/quickstart/$gb.v1 --ds $DS"
   echo "    The ScyllaDB loader writes that table to ScyllaDB:"
-  # The -D option makes the driver threads daemon threads, so that spark-submit exits after the load.
   chronon "load-$gb" "spark-submit \
-      --driver-java-options -Ddatastax-java-driver.advanced.netty.daemon=true \
       --jars \$CHRONON_DRIVER_JAR \
       --class com.scylladb.chronon.Spark2ScyllaDBLoader \$CHRONON_ONLINE_JAR \
       --table-name default.quickstart_${gb}_v1_upload --end-ds $DS \$CHRONON_ONLINE_ARGS"
