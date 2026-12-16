@@ -73,6 +73,40 @@ class DataModelSpec extends AnyFlatSpec with Matchers {
     ScyllaDBConfig.fromUserConf(base + (ScyllaDBConfig.ReplicationKey -> "dc1:3, dc2:2")).replication shouldBe Seq("dc1" -> 3, "dc2" -> 2)
   }
 
+  it should "read a PEM trust store, as ScyllaDB Cloud gives it" in {
+    val pem = new java.io.File(getClass.getResource("/test-ca.pem").toURI).getPath
+    val c = ScyllaDBConfig.fromUserConf(Map(
+      ScyllaDBConfig.ContactPointsKey  -> "h1",
+      ScyllaDBConfig.LocalDcKey        -> "dc1",
+      ScyllaDBConfig.TlsEnabledKey     -> "true",
+      ScyllaDBConfig.TruststorePathKey -> pem
+    ))
+    ScyllaDBSessionHolder.sslContext(c).getProtocol shouldBe "TLS"
+  }
+
+  it should "use a 9000 ms request timeout by default" in {
+    ScyllaDBConfig.fromUserConf(Map(ScyllaDBConfig.ContactPointsKey -> "h1", ScyllaDBConfig.LocalDcKey -> "dc1"))
+      .requestTimeoutMillis shouldBe 9000L
+  }
+
+  it should "hide passwords in toString" in {
+    val c = ScyllaDBConfig.fromUserConf(Map(
+      ScyllaDBConfig.ContactPointsKey      -> "h1",
+      ScyllaDBConfig.LocalDcKey            -> "dc1",
+      ScyllaDBConfig.UsernameKey           -> "user1",
+      ScyllaDBConfig.PasswordKey           -> "secret-pw",
+      ScyllaDBConfig.TruststorePasswordKey -> "secret-ts",
+      ScyllaDBConfig.KeystorePasswordKey   -> "secret-ks"
+    ))
+    val text = c.toString
+    text should startWith("ScyllaDBConfig(")
+    text should not include "secret"
+    text should include("user1")
+    text should include(s"${ScyllaDBConfig.PasswordKey} -> ${ScyllaDBConfig.Redacted}")
+    c.password shouldBe Some("secret-pw")
+    c shouldBe ScyllaDBConfig.fromUserConf(c.userConf)
+  }
+
   "Spark2ScyllaDBLoader.datasetForTable" should "map upload tables to datasets" in {
     Spark2ScyllaDBLoader.datasetForTable("db.team_gb_v1_upload") shouldBe "TEAM_GB_V1_BATCH"
     Spark2ScyllaDBLoader.datasetForTable("db.team_join_daily_stats_upload") shouldBe Constants.StatsBatchDataset

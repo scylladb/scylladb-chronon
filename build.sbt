@@ -36,6 +36,9 @@ lazy val root = (project in file("."))
       sparkSql       % "provided",
       slf4j          % "provided",
       scalatest      % Test,
+      // End-to-end test: Chronon offline jobs and the Fetcher. online_unshaded is not on Maven Central; `online` has the same classes.
+      chrononSpark   % Test exclude ("ai.chronon", s"online_unshaded_${scalaBinaryVersion.value}"),
+      sparkHive      % Test,
       testcontainers % Test,
       logback        % Test
     ),

@@ -22,6 +22,7 @@ import com.datastax.oss.driver.api.core.ssl.ProgrammaticSslEngineFactory
 
 import java.io.{File, FileInputStream}
 import java.security.KeyStore
+import java.security.cert.CertificateFactory
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import javax.net.ssl.{KeyManagerFactory, SSLContext, TrustManagerFactory}
@@ -61,7 +62,7 @@ object ScyllaDBSessionHolder {
         .programmaticBuilder()
         .withBoolean(DefaultDriverOption.REQUEST_DEFAULT_IDEMPOTENCE, true)
         .withString(DefaultDriverOption.REQUEST_CONSISTENCY, c.readConsistency.name())
-      c.requestTimeoutMillis.foreach(ms => b.withDuration(DefaultDriverOption.REQUEST_TIMEOUT, Duration.ofMillis(ms)))
+      b.withDuration(DefaultDriverOption.REQUEST_TIMEOUT, Duration.ofMillis(c.requestTimeoutMillis))
       b.build()
     }
     val loader = c.driverConfigFile match {
@@ -82,13 +83,26 @@ object ScyllaDBSessionHolder {
     builder.build()
   }
 
-  private def sslContext(c: ScyllaDBConfig): SSLContext = {
+  private[chronon] def sslContext(c: ScyllaDBConfig): SSLContext = {
     def load(path: String, password: Option[String]): KeyStore = {
-      val ks = KeyStore.getInstance(if (path.endsWith(".p12") || path.endsWith(".pfx")) "PKCS12" else "JKS")
-      val in = new FileInputStream(path)
-      try ks.load(in, password.map(_.toCharArray).orNull)
-      finally in.close()
-      ks
+      val lower = path.toLowerCase
+      val in    = new FileInputStream(path)
+      try {
+        if (lower.endsWith(".pem") || lower.endsWith(".crt")) {
+          // A PEM file with CA certificates, for example the ScyllaDB Cloud CA.
+          val ks    = KeyStore.getInstance(KeyStore.getDefaultType)
+          ks.load(null, null)
+          val certs = CertificateFactory.getInstance("X.509").generateCertificates(in).iterator()
+          var i     = 0
+          while (certs.hasNext) { ks.setCertificateEntry(s"ca-$i", certs.next()); i += 1 }
+          if (i == 0) throw new IllegalArgumentException(s"No certificate in $path")
+          ks
+        } else {
+          val ks = KeyStore.getInstance(if (lower.endsWith(".p12") || lower.endsWith(".pfx")) "PKCS12" else "JKS")
+          ks.load(in, password.map(_.toCharArray).orNull)
+          ks
+        }
+      } finally in.close()
     }
     val tms = c.truststorePath.map { p =>
       val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm)

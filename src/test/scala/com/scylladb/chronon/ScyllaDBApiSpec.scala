@@ -20,7 +20,7 @@ class ScyllaDBApiSpec extends AnyFlatSpec with Matchers with ScyllaDBSuite {
 
   it should "reject a bad config in the constructor" in {
     an[IllegalArgumentException] should be thrownBy new ScyllaDBApi(Map.empty)
-    an[IllegalArgumentException] should be thrownBy new ScyllaDBApi(baseConf + (ScyllaDBConfig.PasswordKey -> "p"))
+    an[IllegalArgumentException] should be thrownBy new ScyllaDBApi(baseConf - ScyllaDBConfig.UsernameKey + (ScyllaDBConfig.PasswordKey -> "p"))
     an[IllegalArgumentException] should be thrownBy new ScyllaDBApi(baseConf + (ScyllaDBApi.StreamDecoderClassKey -> "no.such.Decoder"))
     an[IllegalArgumentException] should be thrownBy new ScyllaDBApi(baseConf + (ScyllaDBApi.StreamDecoderClassKey -> "java.lang.String"))
   }

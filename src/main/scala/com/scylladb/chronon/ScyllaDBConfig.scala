@@ -42,7 +42,7 @@ final case class ScyllaDBConfig(
     ttlBatchSeconds: Int,
     ttlStreamingSeconds: Int,
     registryCacheMillis: Long,
-    requestTimeoutMillis: Option[Long],
+    requestTimeoutMillis: Long,
     bulkMaxInFlight: Int,
     applicationName: String,
     driverConfigFile: Option[String],
@@ -51,6 +51,20 @@ final case class ScyllaDBConfig(
 
   /** Number of days that the streaming TTL covers, rounded up. */
   def streamingTtlDays: Int = math.ceil(ttlStreamingSeconds / 86400.0).toInt
+
+  /** Hides the passwords, also in `userConf`. */
+  override def toString: String = {
+    val hidden = Some(ScyllaDBConfig.Redacted)
+    scala.runtime.ScalaRunTime._toString(copy(
+      password = password.flatMap(_ => hidden),
+      truststorePassword = truststorePassword.flatMap(_ => hidden),
+      keystorePassword = keystorePassword.flatMap(_ => hidden),
+      userConf = userConf.map {
+        case (k, _) if k.toLowerCase.contains("password") => k -> ScyllaDBConfig.Redacted
+        case kv                                           => kv
+      }
+    ))
+  }
 }
 
 object ScyllaDBConfig {
@@ -83,7 +97,12 @@ object ScyllaDBConfig {
   val DefaultTtlSeconds        = 432000
   val DefaultRegistryCacheMs   = 30000L
   val DefaultBulkMaxInFlight   = 256
+  /** Lower than the Chronon fetcher timeout (10000 ms), so the store reports the error. */
+  val DefaultRequestTimeoutMs  = 9000L
   val DefaultApplicationName   = "scylladb-chronon"
+
+  /** Replaces passwords in [[ScyllaDBConfig.toString]]. */
+  val Redacted = "***"
 
   private val Identifier = "[a-zA-Z][a-zA-Z0-9_]{0,47}".r
 
@@ -147,7 +166,7 @@ object ScyllaDBConfig {
       ttlBatchSeconds = long(TtlBatchKey, DefaultTtlSeconds, 1).toInt,
       ttlStreamingSeconds = long(TtlStreamingKey, DefaultTtlSeconds, 1).toInt,
       registryCacheMillis = long(RegistryCacheKey, DefaultRegistryCacheMs, 0),
-      requestTimeoutMillis = opt(RequestTimeoutKey).map(_ => long(RequestTimeoutKey, 0, 1)),
+      requestTimeoutMillis = long(RequestTimeoutKey, DefaultRequestTimeoutMs, 1),
       bulkMaxInFlight = long(BulkMaxInFlightKey, DefaultBulkMaxInFlight, 1).toInt,
       applicationName = opt(ApplicationNameKey).getOrElse(DefaultApplicationName),
       driverConfigFile = opt(DriverConfigFileKey),
