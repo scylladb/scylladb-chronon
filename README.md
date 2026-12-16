@@ -90,6 +90,8 @@ At start, the store creates the keyspace and the tables if they do not exist.
 
 ### ScyllaDB Cloud
 
+Tested on 2026-12-16: the integration tests pass on a 3-node ScyllaDB Cloud cluster over TLS, with a username and password.
+
 1. On the **Connect** page of your cluster, get the node addresses, the data center name and the password.
 2. On the **Cluster Details** page, select **Download CA public key**. This gives a PEM file, for example `scylladb_cluster_ca.pem`.
 3. Use port 9142 for TLS:
